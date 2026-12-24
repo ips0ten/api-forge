@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import sqlite3
@@ -184,6 +186,47 @@ class ApiForgeTests(unittest.TestCase):
         self.assertEqual(args.host, "0.0.0.0")
         self.assertEqual(args.port, 9000)
         self.assertEqual(args.schema_refresh_seconds, 0)
+
+    def test_cli_serve_flags_override_invalid_environment_defaults(self):
+        for port_var in ("API_FORGE_PORT", "PORT"):
+            with self.subTest(port_var=port_var), patch.dict(
+                os.environ,
+                {port_var: "not-a-port", "API_FORGE_SCHEMA_REFRESH_SECONDS": "not-a-number"},
+                clear=True,
+            ):
+                args = build_parser().parse_args([
+                    "serve", "--db", "starter.db", "--port", "9000",
+                    "--schema-refresh-seconds", "0",
+                ])
+                self.assertEqual(args.port, 9000)
+                self.assertEqual(args.schema_refresh_seconds, 0.0)
+
+    def test_cli_unrelated_commands_ignore_invalid_serve_defaults(self):
+        with patch.dict(os.environ, {
+            "API_FORGE_PORT": "bad", "API_FORGE_SCHEMA_REFRESH_SECONDS": "bad",
+        }, clear=True):
+            for argv in (["init"], ["scan", "--db", "starter.db"],
+                         ["openapi", "--db", "starter.db"], ["credits", "balance"]):
+                with self.subTest(argv=argv):
+                    self.assertEqual(build_parser().parse_args(argv).command, argv[0])
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    build_parser().parse_args(["--help"])
+            self.assertEqual(raised.exception.code, 0)
+
+    def test_cli_invalid_serve_default_still_errors_when_used(self):
+        for env in ({"PORT": "bad"}, {"API_FORGE_PORT": "bad"},
+                    {"API_FORGE_SCHEMA_REFRESH_SECONDS": "bad"}):
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit) as raised:
+                        build_parser().parse_args(["serve", "--db", "starter.db"])
+                self.assertEqual(raised.exception.code, 2)
+
+    def test_cli_api_forge_port_takes_precedence_over_port(self):
+        with patch.dict(os.environ, {"API_FORGE_PORT": "8123", "PORT": "bad"}, clear=True):
+            args = build_parser().parse_args(["serve", "--db", "starter.db"])
+            self.assertEqual(args.port, 8123)
 
     @staticmethod
     def _request(url, *, method="GET", payload=None):

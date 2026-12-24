@@ -16,22 +16,6 @@ from .openapi import generate_openapi
 from .server import make_server
 
 
-def _env_int(name: str, fallback: str) -> int:
-    raw = os.environ.get(name, fallback)
-    try:
-        return int(raw)
-    except ValueError:
-        raise SystemExit(f"error: {name} must be an integer, got {raw!r}") from None
-
-
-def _env_float(name: str, fallback: str) -> float:
-    raw = os.environ.get(name, fallback)
-    try:
-        return float(raw)
-    except ValueError:
-        raise SystemExit(f"error: {name} must be a number, got {raw!r}") from None
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="api-forge", description="Forge a real API from a scanned source.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -61,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "openapi":
             command.add_argument("--out", help="write to this file instead of stdout")
         if name == "serve":
+            # argparse converts string defaults only when they are used, so
+            # explicit flags and unrelated subcommands ignore invalid defaults.
             command.add_argument(
                 "--host",
                 default=os.environ.get("API_FORGE_HOST", "127.0.0.1"),
@@ -69,13 +55,13 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument(
                 "--port",
                 type=int,
-                default=_env_int("API_FORGE_PORT", os.environ.get("PORT", "8000")),
+                default=os.environ.get("API_FORGE_PORT", os.environ.get("PORT", "8000")),
                 help="bind port (env: API_FORGE_PORT or PORT)",
             )
             command.add_argument(
                 "--schema-refresh-seconds",
                 type=float,
-                default=_env_float("API_FORGE_SCHEMA_REFRESH_SECONDS", "1.0"),
+                default=os.environ.get("API_FORGE_SCHEMA_REFRESH_SECONDS", "1.0"),
                 help="schema cache TTL before rescanning; 0 rescans every request",
             )
             command.add_argument(

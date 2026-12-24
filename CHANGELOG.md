@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- CLI: validate numeric server environment defaults only when selected by
+  `serve`; explicit flags override them and unrelated commands remain usable.
+
 - Presentation/CLI: API Forge is presented as a real, working tool, not a
   demo. The documented database command is now `init` (starter sample data);
   `sample`/`demo` remain hidden backward-compatible aliases.
