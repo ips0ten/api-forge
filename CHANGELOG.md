@@ -15,6 +15,9 @@
   JSON values, boolean round-tripping, stricter PUT replacement semantics,
   and friendly invalid environment-variable errors.
 
+- SQLite: close database connections after each operation or starter setup,
+  including error paths, while retaining transaction commit/rollback behavior.
+
 - Live schema refresh without server restart, with configurable cache TTL and
   regression test for a new table and column appearing in API/OpenAPI.
 - Connector guide, contributor tracks, prepared contributor issue drafts,

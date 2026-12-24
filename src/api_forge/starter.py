@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
 def create_starter_database(path: str | Path) -> Path:
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(destination) as connection:
+    with closing(sqlite3.connect(destination)) as connection, connection:
         connection.executescript(
             """
             DROP TABLE IF EXISTS books;

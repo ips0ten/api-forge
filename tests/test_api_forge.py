@@ -6,6 +6,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import closing
 from unittest.mock import patch
 from pathlib import Path
 
@@ -133,7 +134,7 @@ class ApiForgeTests(unittest.TestCase):
                 before["components"]["schemas"]["Authors"]["properties"],
             )
 
-            with sqlite3.connect(self.db) as connection:
+            with closing(sqlite3.connect(self.db)) as connection, connection:
                 connection.execute(
                     "CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT NOT NULL)"
                 )

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import base64
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -39,11 +41,13 @@ class SQLiteConnector(Connector):
         self.database = str(database)
         self._schema: DatabaseSchema | None = None
 
-    def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        return connection
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        # Connection's context manager handles transactions, not handle lifetime.
+        with closing(sqlite3.connect(self.database)) as connection, connection:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            yield connection
 
     def scan(self) -> DatabaseSchema:
         with self._connect() as connection:
